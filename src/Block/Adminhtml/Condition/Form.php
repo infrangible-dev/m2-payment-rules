@@ -1,83 +1,49 @@
-<?php /** @noinspection PhpDeprecationInspection */
+<?php
 
 declare(strict_types=1);
 
-namespace Infrangible\PaymentRules\Block\Adminhtml\Condition;
-
-use FeWeDev\Base\Arrays;
-use Infrangible\PaymentRules\Model\Config\Source\Custom;
-use Magento\Backend\Block\Template\Context;
-use Magento\Framework\Data\FormFactory;
-use Magento\Framework\Registry;
-
 /**
  * @author      Andreas Knollmann
- * @copyright   2014-2024 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
+namespace Infrangible\PaymentRules\Block\Adminhtml\Condition;
+
+use Infrangible\PaymentRules\Model\Config\Source\Custom;
+
+/**
+ * Form of a condition.
  */
 class Form extends \Infrangible\BackendWidget\Block\Form
 {
-    /** @var Custom */
-    protected $sourceCustom;
-
-    public function __construct(
-        Context $context,
-        Registry $registry,
-        FormFactory $formFactory,
-        Arrays $arrays,
-        \Infrangible\Core\Helper\Registry $registryHelper,
-        \Infrangible\BackendWidget\Helper\Form $formHelper,
-        Custom $sourceCustom,
-        array $data = []
-    ) {
-        parent::__construct(
-            $context,
-            $registry,
-            $formFactory,
-            $arrays,
-            $registryHelper,
-            $formHelper,
-            $data
-        );
-
-        $this->sourceCustom = $sourceCustom;
-    }
-
+    /**
+     * Adds the fields.
+     *
+     * @param \Magento\Framework\Data\Form $form
+     *
+     * @return void
+     */
     protected function prepareFields(\Magento\Framework\Data\Form $form): void
     {
-        $fieldSet = $form->addFieldset(
-            'General',
-            [
-                'legend' => __('General')
-            ]
-        );
+        $fieldSet = $form->addFieldset('general', ['legend' => __('General')]);
 
-        $this->addCustomerAttributeCodeField(
-            $fieldSet,
-            'attribute_code',
-            __('Customer Attribute')->render()
-        );
-        $this->addAddressAttributeCodeField(
-            $fieldSet,
-            'address_attribute_code',
-            __('Address Attribute')->render()
-        );
-        $this->addOperatorField(
-            $fieldSet,
-            'operator',
-            __('Operator')->render()
-        );
-        $this->addTextField(
-            $fieldSet,
-            'value',
-            __('Value')->render()
-        );
-        $this->addOptionsField(
+        $this->addCustomerAttributeCodeField($fieldSet, 'attribute_code', (string)__('Customer Attribute'));
+        $this->addAddressAttributeCodeField($fieldSet, 'address_attribute_code', (string)__('Address Attribute'));
+        $this->addOptionsClassField(
             $fieldSet,
             'custom_attribute',
-            __('Custom Attribute')->render(),
-            $this->sourceCustom->toOptionArray(),
+            (string)__('Custom Attribute'),
+            Custom::class,
             null
         );
+        $this->addOperatorField($fieldSet, 'operator', (string)__('Operator'));
+        $this->addTextField($fieldSet, 'value', (string)__('Value'));
+
+        $form->getElement('custom_attribute')?->setData(
+            'note',
+            __('Select only one of the three attributes. Custom attributes do not use an operator and a value.')
+        );
+        $form->getElement('value')?->setData('note', __('Separate several values with commas.'));
     }
 }

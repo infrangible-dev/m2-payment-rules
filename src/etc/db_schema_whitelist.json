@@ -1,0 +1,40 @@
+{
+    "payment_rule": {
+        "column": {
+            "id": true,
+            "website_id": true,
+            "payment_method_code": true,
+            "type": true,
+            "active": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "index": {
+            "PAYMENT_RULE_WEBSITE_ID_PAYMENT_METHOD_CODE_TYPE_ACTIVE": true,
+            "payment_rules": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "PAYMENT_RULE_WEBSITE_ID_STORE_WEBSITE_WEBSITE_ID": true
+        }
+    },
+    "payment_condition": {
+        "column": {
+            "id": true,
+            "rule_id": true,
+            "attribute_code": true,
+            "address_attribute_code": true,
+            "operator": true,
+            "value": true,
+            "custom_attribute": true
+        },
+        "index": {
+            "PAYMENT_CONDITION_RULE_ID": true,
+            "rule_conditions": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "PAYMENT_CONDITION_RULE_ID_PAYMENT_RULE_ID": true
+        }
+    }
+}

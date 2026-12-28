@@ -2,54 +2,59 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\PaymentRules\Model\Config\Source;
 
 use Infrangible\PaymentRules\Helper\Data;
+use Magento\Framework\Data\OptionSourceInterface;
+use Magento\Framework\Phrase;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2024 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Lists the custom conditions.
  */
-class Custom
+class Custom implements OptionSourceInterface
 {
-    /** @var Data */
-    protected $paymentRulesHelper;
-
-    public function __construct(Data $paymentRulesHelper)
+    /**
+     * @param Data $paymentRulesHelper
+     */
+    public function __construct(protected Data $paymentRulesHelper)
     {
-        $this->paymentRulesHelper = $paymentRulesHelper;
     }
 
+    /**
+     * Returns the options for a select field.
+     *
+     * @return array
+     * @phpstan-return array<int, array{value: string, label: mixed}>
+     */
     public function toOptionArray(): array
     {
         $options = [['value' => '', 'label' => __('--Please Select--')]];
 
-        foreach ($this->paymentRulesHelper->getCustomFieldData() as $value => $data) {
-            if (is_array($data) && array_key_exists(
-                    'label',
-                    $data
-                )) {
-                $options[] = ['value' => $value, 'label' => $data[ 'label' ]];
-            }
+        foreach ($this->toOptions() as $value => $label) {
+            $options[] = ['value' => $value, 'label' => $label];
         }
 
         return $options;
     }
 
+    /**
+     * Returns the options as value => label.
+     *
+     * @return array
+     * @phpstan-return array<string, mixed>
+     */
     public function toOptions(): array
     {
-        $options = [];
-
-        foreach ($this->paymentRulesHelper->getCustomFieldData() as $value => $data) {
-            if (is_array($data) && array_key_exists(
-                    'label',
-                    $data
-                )) {
-                $options[ $value ] = $data[ 'label' ];
-            }
-        }
-
-        return $options;
+        return array_map(
+            // phpcs:ignore Magento2.Translation.ConstantUsage -- the labels are defined in payment_rules_attribute.xml
+            static fn(array $data): Phrase => __($data['label']),
+            $this->paymentRulesHelper->getCustomFieldData()
+        );
     }
 }

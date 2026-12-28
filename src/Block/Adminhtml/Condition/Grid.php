@@ -1,108 +1,58 @@
-<?php /** @noinspection PhpDeprecationInspection */
+<?php
 
 declare(strict_types=1);
 
-namespace Infrangible\PaymentRules\Block\Adminhtml\Condition;
-
-use Exception;
-use FeWeDev\Base\Arrays;
-use FeWeDev\Base\Variables;
-use Infrangible\BackendWidget\Helper\Session;
-use Infrangible\Core\Helper\Database;
-use Infrangible\Core\Helper\Registry;
-use Infrangible\PaymentRules\Model\Config\Source\Custom;
-use Infrangible\PaymentRules\Model\ResourceModel\Condition\Collection;
-use Infrangible\PaymentRules\Model\Rule;
-use Magento\Backend\Block\Template\Context;
-use Magento\Backend\Helper\Data;
-use Magento\Eav\Model\Config;
-use Magento\Framework\Data\Collection\AbstractDb;
-use Magento\Framework\Validator\UniversalFactory;
-
 /**
  * @author      Andreas Knollmann
- * @copyright   2014-2024 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
+namespace Infrangible\PaymentRules\Block\Adminhtml\Condition;
+
+use Infrangible\PaymentRules\Model\Config\Source\Custom;
+use Infrangible\PaymentRules\Model\ResourceModel\Condition\Collection;
+use Magento\Framework\Data\Collection\AbstractDb;
+use Magento\Framework\DataObject;
+
+/**
+ * Grid of the conditions of a rule.
  */
 class Grid extends \Infrangible\BackendWidget\Block\Grid
 {
-    /** @var Custom */
-    protected $sourceCustom;
-
-    public function __construct(
-        Context $context,
-        Data $backendHelper,
-        Database $databaseHelper,
-        Arrays $arrays,
-        Variables $variables,
-        Registry $registryHelper,
-        \Infrangible\BackendWidget\Helper\Grid $gridHelper,
-        Session $sessionHelper,
-        UniversalFactory $universalFactory,
-        Config $eavConfig,
-        Custom $sourceCustom,
-        array $data = []
-    ) {
-        parent::__construct(
-            $context,
-            $backendHelper,
-            $databaseHelper,
-            $arrays,
-            $variables,
-            $registryHelper,
-            $gridHelper,
-            $sessionHelper,
-            $universalFactory,
-            $eavConfig,
-            $data
-        );
-
-        $this->sourceCustom = $sourceCustom;
-    }
-
     /**
-     * @throws Exception
+     * Only shows the conditions of the rule.
+     *
+     * @param AbstractDb $collection
+     * @phpstan-param AbstractDb<DataObject> $collection
+     *
+     * @return void
      */
     protected function prepareCollection(AbstractDb $collection): void
     {
-        /** @var Rule $rule */
-        $rule = $this->registryHelper->registry(\Infrangible\PaymentRules\Helper\Data::REGISTRY_KEY_RULE);
-
-        /** @var Collection $collection */
-        $collection->filterByRule($this->variables->intValue($rule->getId()));
-
-        $this->setCollection($collection);
+        if ($collection instanceof Collection) {
+            $collection->filterByRule($this->variables->intValue($this->getRequest()->getParam('id') ?? 0));
+        }
     }
 
     /**
-     * @throws Exception
+     * Adds the columns.
+     *
+     * @return void
+     * @throws \Exception
      */
     protected function prepareFields(): void
     {
-        $this->addCustomerAttributeCodeColumn(
-            'attribute_code',
-            __('Customer Attribute')->render()
-        );
-        $this->addAddressAttributeCodeColumn(
-            'address_attribute_code',
-            __('Address Attribute')->render()
-        );
-        $this->addOperatorColumn(
-            'operator',
-            __('Operator')->render()
-        );
-        $this->addTextColumn(
-            'value',
-            __('Value')->render()
-        );
-        $this->addOptionsColumn(
-            'custom_attribute',
-            __('Custom Attribute')->render(),
-            $this->sourceCustom->toOptions()
-        );
+        $this->addCustomerAttributeCodeColumn('attribute_code', (string)__('Customer Attribute'));
+        $this->addAddressAttributeCodeColumn('address_attribute_code', (string)__('Address Attribute'));
+        $this->addOptionsClassColumn('custom_attribute', (string)__('Custom Attribute'), Custom::class);
+        $this->addOperatorColumn('operator', (string)__('Operator'));
+        $this->addTextColumn('value', (string)__('Value'));
     }
 
     /**
+     * No columns are hidden.
+     *
      * @return string[]
      */
     protected function getHiddenFieldNames(): array

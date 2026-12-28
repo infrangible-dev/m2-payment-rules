@@ -2,9 +2,19 @@
 
 <!--
  * @author      Andreas Knollmann
- * @copyright   2014-2024 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
 -->
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
-    <module name="Infrangible_PaymentRules" setup_version="1.0.0"/>
+    <module name="Infrangible_PaymentRules">
+        <sequence>
+            <module name="Magento_Checkout"/>
+            <module name="Magento_Customer"/>
+            <module name="Magento_Payment"/>
+            <module name="Magento_Quote"/>
+            <module name="Infrangible_BackendWidget"/>
+            <module name="Infrangible_Core"/>
+            <module name="Infrangible_Foundation"/>
+        </sequence>
+    </module>
 </config>

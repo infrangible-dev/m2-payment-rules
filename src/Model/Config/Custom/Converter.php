@@ -2,63 +2,41 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\PaymentRules\Model\Config\Custom;
 
 use DOMDocument;
-use DOMNode;
 use Magento\Framework\Config\ConverterInterface;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2024 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Converts the files payment_rules_attribute.xml into an array.
  */
 class Converter implements ConverterInterface
 {
     /**
-     * Convert config
+     * Returns the label and the model for each custom condition.
      *
      * @param DOMDocument $source
+     *
+     * @return array
+     * @phpstan-return array<string, array{label: string, model: string}>
      */
     public function convert($source): array
     {
         $result = [];
 
-        /** @var DOMNode $childNode */
-        foreach ($source->childNodes as $childNode) {
-            if ($childNode->nodeName === 'config') {
-                /** @var DOMNode $childChildNode */
-                foreach ($childNode->childNodes as $childChildNode) {
-                    $name = null;
-                    $label = null;
-                    $model = null;
+        foreach ($source->getElementsByTagName('custom_field') as $element) {
+            $name = $element->getAttribute('name');
+            $label = trim($element->getElementsByTagName('label')->item(0)->nodeValue ?? '');
+            $model = trim($element->getElementsByTagName('model')->item(0)->nodeValue ?? '');
 
-                    if ($childChildNode->nodeName === 'custom_field') {
-                        $attributes = $childChildNode->attributes;
-
-                        if ($attributes) {
-                            $nameNode = $attributes->getNamedItem('name');
-
-                            if ($nameNode) {
-                                $name = (string)$nameNode->nodeValue;
-                            }
-
-                            /** @var DOMNode $childChildChildNode */
-                            foreach ($childChildNode->childNodes as $childChildChildNode) {
-                                if ($childChildChildNode->nodeName === 'label') {
-                                    $label = (string)$childChildChildNode->nodeValue;
-                                }
-                                if ($childChildChildNode->nodeName === 'model') {
-                                    $model = (string)$childChildChildNode->nodeValue;
-                                }
-                            }
-                        }
-                    }
-
-                    if (! empty($name) && ! empty($label) && ! empty($model)) {
-                        $result[ $name ] = ['label' => $label, 'model' => $model];
-                    }
-                }
+            if ($name !== '' && $label !== '' && $model !== '') {
+                $result[$name] = ['label' => $label, 'model' => $model];
             }
         }
 

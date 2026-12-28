@@ -2,109 +2,128 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\PaymentRules\Controller\Adminhtml\Condition;
 
-use Infrangible\Core\Helper\Registry;
-use Infrangible\PaymentRules\Helper\Data;
+use Infrangible\PaymentRules\Model\ResourceModel\Rule as RuleResource;
 use Infrangible\PaymentRules\Model\RuleFactory;
 use Infrangible\PaymentRules\Traits\Condition;
 use Magento\Backend\App\Action\Context;
-use Magento\Framework\View\Result\Page;
+use Magento\Framework\App\RequestInterface;
+use Magento\Framework\App\ResponseInterface;
+use Magento\Framework\Controller\ResultInterface;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2024 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Shows the grid of the conditions of a rule.
  */
 class Index extends \Infrangible\BackendWidget\Controller\Backend\Object\Index
 {
     use Condition;
 
-    /** @var Registry */
-    protected $registryHelper;
-
-    /** @var RuleFactory */
-    protected $ruleFactory;
-
-    /** @var \Infrangible\PaymentRules\Model\ResourceModel\RuleFactory */
-    protected $ruleResourceFactory;
-
+    /**
+     * @param Context $context
+     * @param RuleFactory $ruleFactory
+     * @param RuleResource $ruleResource
+     */
     public function __construct(
-        Registry $registryHelper,
         Context $context,
-        RuleFactory $ruleFactory,
-        \Infrangible\PaymentRules\Model\ResourceModel\RuleFactory $ruleResourceFactory
+        protected RuleFactory $ruleFactory,
+        protected RuleResource $ruleResource
     ) {
         parent::__construct($context);
-
-        $this->registryHelper = $registryHelper;
-
-        $this->ruleFactory = $ruleFactory;
-        $this->ruleResourceFactory = $ruleResourceFactory;
     }
 
-    protected function getGridUrlParams(): array
+    /**
+     * Shows the rules instead if the rule does not exist.
+     *
+     * @param RequestInterface $request
+     *
+     * @return ResultInterface|ResponseInterface
+     */
+    public function dispatch(RequestInterface $request): ResultInterface|ResponseInterface
     {
-        return ['id' => $this->getRequest()->getParam('id')];
+        $ruleId = $request->getParam('id');
+        $ruleId = is_scalar($ruleId) ? (int)$ruleId : 0;
+        $rule = $this->ruleFactory->create();
+        $this->ruleResource->load($rule, $ruleId);
+
+        if ($rule->getId() || ! $this->_isAllowed()) {
+            return parent::dispatch($request);
+        }
+
+        $this->addErrorMessage(sprintf((string)__('Unable to find the rule with id: %s!'), $ruleId));
+        $this->redirect('*/rule/index', []);
+
+        return $this->getResponse();
     }
 
-    protected function getAddUrlParams(): array
-    {
-        return ['rule_id' => $this->getRequest()->getParam('id')];
-    }
-
-    protected function getEditUrlParams(): array
-    {
-        return ['rule_id' => $this->getRequest()->getParam('id')];
-    }
-
-    protected function getDeleteUrlParams(): array
-    {
-        return ['rule_id' => $this->getRequest()->getParam('id')];
-    }
-
-    protected function getMassDeleteUrlParams(): array
-    {
-        return ['rule_id' => $this->getRequest()->getParam('id')];
-    }
-
+    /**
+     * Returns to the rules.
+     *
+     * @return string
+     */
     protected function getBackUrlRoute(): string
     {
         return '*/rule/index';
     }
 
     /**
-     * @return Page|void
+     * Keeps the rule in the address.
+     *
+     * @return array
+     * @phpstan-return array<string, mixed>
      */
-    public function execute()
+    protected function getGridUrlParams(): array
     {
-        $ruleId = $this->getRequest()->getParam('id');
+        return ['id' => $this->getRequest()->getParam('id')];
+    }
 
-        $rule = $this->ruleFactory->create();
+    /**
+     * Keeps the rule in the address.
+     *
+     * @return array
+     * @phpstan-return array<string, mixed>
+     */
+    protected function getAddUrlParams(): array
+    {
+        return ['rule_id' => $this->getRequest()->getParam('id')];
+    }
 
-        $this->ruleResourceFactory->create()->load(
-            $rule,
-            $ruleId
-        );
+    /**
+     * Keeps the rule in the address.
+     *
+     * @return array
+     * @phpstan-return array<string, mixed>
+     */
+    protected function getEditUrlParams(): array
+    {
+        return ['rule_id' => $this->getRequest()->getParam('id')];
+    }
 
-        if (! $rule->getId()) {
-            $this->getMessageManager()->addErrorMessage(
-                sprintf(
-                    'Unable to find the rule with id: %s',
-                    $ruleId
-                )
-            );
+    /**
+     * Keeps the rule in the address.
+     *
+     * @return array
+     * @phpstan-return array<string, mixed>
+     */
+    protected function getDeleteUrlParams(): array
+    {
+        return ['rule_id' => $this->getRequest()->getParam('id')];
+    }
 
-            $this->_redirect('*/rule/index');
-
-            return;
-        }
-
-        $this->registryHelper->register(
-            Data::REGISTRY_KEY_RULE,
-            $rule
-        );
-
-        return parent::execute();
+    /**
+     * Keeps the rule in the address.
+     *
+     * @return array
+     * @phpstan-return array<string, mixed>
+     */
+    protected function getMassDeleteUrlParams(): array
+    {
+        return ['rule_id' => $this->getRequest()->getParam('id')];
     }
 }

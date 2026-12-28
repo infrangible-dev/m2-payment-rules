@@ -2,25 +2,34 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\PaymentRules\Model\Rule;
 
 use Magento\Framework\DataObject;
 use Magento\Rule\Model\Condition\AbstractCondition;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2024 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
- *
- * @method getAttribute()
- * @method setAttribute(string $attribute)
- * @method setOperator(string $operator)
- * @method setValue(mixed $value)
+ * Compares an attribute with a value.
  */
 class Condition extends AbstractCondition
 {
+    /**
+     * Checks the attribute of the customer or the address.
+     *
+     * @param DataObject $customer
+     *
+     * @return bool
+     */
     public function validateCustomer(DataObject $customer): bool
     {
-        return $this->validateAttribute($customer->getData($this->getAttribute()));
+        $attributeCode = $this->getData('attribute');
+        $value = is_string($attributeCode) ? $customer->getData($attributeCode) : null;
+
+        return (bool)$this->validateAttribute(is_scalar($value) || is_array($value) ? $value : null);
     }
 }

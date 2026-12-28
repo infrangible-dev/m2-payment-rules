@@ -2,99 +2,60 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\PaymentRules\Observer;
 
-use FeWeDev\Base\Variables;
 use Infrangible\PaymentRules\Helper\Data;
 use Magento\Checkout\Model\Session;
 use Magento\Framework\App\Action\Context;
-use Magento\Framework\App\Response\Http;
-use Magento\Framework\App\Response\RedirectInterface;
-use Magento\Framework\DataObject;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
-use Magento\Framework\Message\ManagerInterface as MessageManagerInterface;
-use Magento\Paypal\Controller\Express\AbstractExpress;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Leads shoppers back to the cart if the rules do not allow PayPal Express.
  */
 class ControllerActionPostdispatchPaypalExpress implements ObserverInterface
 {
-    /** @var Data */
-    protected $paymentRulesHelper;
-
-    /** @var Session */
-    protected $checkoutSession;
-
-    /** @var MessageManagerInterface */
-    protected $messageManager;
-
-    /** @var RedirectInterface */
-    protected $redirect;
-
-    /** @var Variables */
-    protected $variables;
-
+    /**
+     * @param Data $paymentRulesHelper
+     * @param Session $checkoutSession
+     * @param Context $context
+     */
     public function __construct(
-        Data $paymentRulesHelper,
-        Session $checkoutSession,
-        Context $context,
-        Variables $variables
+        protected Data $paymentRulesHelper,
+        protected Session $checkoutSession,
+        protected Context $context
     ) {
-        $this->paymentRulesHelper = $paymentRulesHelper;
-        $this->checkoutSession = $checkoutSession;
-        $this->messageManager = $context->getMessageManager();
-        $this->redirect = $context->getRedirect();
-        $this->variables = $variables;
     }
 
     /**
+     * Checks the address that PayPal returned, which is the shipping address if something is shipped.
+     *
+     * @param Observer $observer
+     *
+     * @return void
      * @throws LocalizedException
      * @throws NoSuchEntityException
-     * @throws \Exception
      */
     public function execute(Observer $observer): void
     {
-        /** @var AbstractExpress $action */
-        $action = $observer->getEvent()->getData('controller_action');
-
         $quote = $this->checkoutSession->getQuote();
 
-        if ($quote === null) {
+        $address = $quote->isVirtual() ? $quote->getBillingAddress() : $quote->getShippingAddress();
+
+        if ($this->paymentRulesHelper->isPaymentMethodAllowed($quote, 'paypal_express', $address)) {
             return;
         }
 
-        $checkResult = new DataObject();
+        $this->context->getMessageManager()->addErrorMessage(__('This payment method is not allowed.')->render());
 
-        $checkResult->setData(
-            'is_available',
-            true
-        );
-
-        $this->paymentRulesHelper->checkSourceObjectPaymentMethodCode(
-            $quote->getShippingAddress(),
-            '',
-            $this->variables->intValue($quote->getStore()->getWebsiteId()),
-            'paypal_express',
-            $checkResult
-        );
-
-        if (! $checkResult->getData('is_available')) {
-            $this->messageManager->addErrorMessage(__('This payment method is not allowed.'));
-
-            $response = $action->getResponse();
-
-            if ($response instanceof Http) {
-                $this->redirect->redirect(
-                    $response,
-                    'checkout/cart'
-                );
-            }
-        }
+        $this->context->getRedirect()->redirect($this->context->getResponse(), 'checkout/cart');
     }
 }

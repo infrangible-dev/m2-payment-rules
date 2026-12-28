@@ -2,39 +2,47 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\PaymentRules\Plugin\Checkout\Model;
 
 use Magento\Checkout\Api\Data\ShippingInformationInterface;
-use Magento\Checkout\Model\Session;
+use Magento\Checkout\Model\ShippingInformationManagement as Subject;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2024 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Saves the email address that a guest entered in the checkout with the addresses, so that rules can check it.
  */
 class ShippingInformationManagement
 {
-    /** @var Session */
-    protected $checkoutSession;
-
-    public function __construct(Session $checkoutSession)
-    {
-        $this->checkoutSession = $checkoutSession;
-    }
-
     /**
+     * Adds the email address, which the checkout sends with the shipping address, to addresses without one.
+     *
+     * @param Subject $subject
+     * @param int|string $cartId
+     * @param ShippingInformationInterface $addressInformation
+     *
+     * @return void
      * @noinspection PhpUnusedParameterInspection
      */
     public function beforeSaveAddressInformation(
-        \Magento\Checkout\Model\ShippingInformationManagement $subject,
+        Subject $subject,
         $cartId,
         ShippingInformationInterface $addressInformation
-    ) {
-        $extensionAttributes = $addressInformation->getExtensionAttributes();
+    ): void {
+        $email = (string)$addressInformation->getExtensionAttributes()?->getValidatedEmail();
 
-        $validatedEmail = $extensionAttributes->getValidatedEmail();
+        if ($email === '') {
+            return;
+        }
 
-        /** @noinspection PhpUndefinedMethodInspection */
-        $this->checkoutSession->setValidatedEmail($validatedEmail);
+        foreach ([$addressInformation->getShippingAddress(), $addressInformation->getBillingAddress()] as $address) {
+            if ($address !== null && ! $address->getEmail()) {
+                $address->setEmail($email);
+            }
+        }
     }
 }

@@ -1,6 +1,12 @@
-<?php /** @noinspection PhpDeprecationInspection */
+<?php
 
 declare(strict_types=1);
+
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
 
 namespace Infrangible\PaymentRules\Observer;
 
@@ -8,52 +14,41 @@ use Infrangible\PaymentRules\Helper\Data;
 use Magento\Framework\DataObject;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
-use Magento\Payment\Model\Method\AbstractMethod;
-use Magento\Payment\Model\Method\Adapter;
+use Magento\Payment\Model\MethodInterface;
 use Magento\Quote\Model\Quote;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2024 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Hides payment methods that the rules do not allow.
  */
 class PaymentMethodIsActive implements ObserverInterface
 {
-    /** @var Data */
-    protected $paymentRulesHelper;
-
-    public function __construct(Data $paymentRulesHelper)
+    /**
+     * @param Data $paymentRulesHelper
+     */
+    public function __construct(protected Data $paymentRulesHelper)
     {
-        $this->paymentRulesHelper = $paymentRulesHelper;
     }
 
+    /**
+     * Checks a payment method that is available for a cart.
+     *
+     * @param Observer $observer
+     *
+     * @return void
+     */
     public function execute(Observer $observer): void
     {
-        /** @var DataObject $checkResult */
-        $checkResult = $observer->getEvent()->getData('result');
+        $result = $observer->getData('result');
+        $quote = $observer->getData('quote');
+        $method = $observer->getData('method_instance');
 
-        if ($checkResult === null || ! $checkResult->getData('is_available')) {
+        if (! $result instanceof DataObject || ! $quote instanceof Quote || ! $method instanceof MethodInterface) {
             return;
         }
 
-        /** @var Quote $quote */
-        $quote = $observer->getEvent()->getData('quote');
-
-        if ($quote === null) {
-            return;
+        if ($result->getData('is_available') &&
+            ! $this->paymentRulesHelper->isPaymentMethodAllowed($quote, $method->getCode())) {
+            $result->setData('is_available', false);
         }
-
-        /** @var AbstractMethod|Adapter $methodInstance */
-        $methodInstance = $observer->getEvent()->getData('method_instance');
-
-        if ($methodInstance === null) {
-            return;
-        }
-
-        $this->paymentRulesHelper->checkQuotePaymentMethod(
-            $quote,
-            $methodInstance,
-            $checkResult
-        );
     }
 }

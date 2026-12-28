@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+
+<!--
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+-->
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="payment_rule" resource="default" engine="innodb" comment="Payment Rules">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true" comment="Id"/>
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" default="0" comment="Website Id"/>
+        <column xsi:type="varchar" name="payment_method_code" length="255" nullable="false" comment="Payment Method Code"/>
+        <column xsi:type="smallint" name="type" unsigned="false" nullable="false" default="1" comment="Type"/>
+        <column xsi:type="smallint" name="active" unsigned="false" nullable="false" default="1" comment="Active"/>
+        <column xsi:type="timestamp" name="created_at" on_update="false" nullable="false" default="CURRENT_TIMESTAMP" comment="Created At"/>
+        <column xsi:type="timestamp" name="updated_at" on_update="true" nullable="false" default="CURRENT_TIMESTAMP" comment="Updated At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="PAYMENT_RULE_WEBSITE_ID_STORE_WEBSITE_WEBSITE_ID" table="payment_rule" column="website_id" referenceTable="store_website" referenceColumn="website_id" onDelete="CASCADE"/>
+        <index referenceId="PAYMENT_RULE_WEBSITE_ID_PAYMENT_METHOD_CODE_TYPE_ACTIVE" indexType="btree">
+            <column name="website_id"/>
+            <column name="payment_method_code"/>
+            <column name="type"/>
+            <column name="active"/>
+        </index>
+    </table>
+    <table name="payment_condition" resource="default" engine="innodb" comment="Conditions of Payment Rules">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true" comment="Id"/>
+        <column xsi:type="int" name="rule_id" unsigned="true" nullable="false" comment="Rule Id"/>
+        <column xsi:type="varchar" name="attribute_code" length="255" nullable="true" comment="Customer Attribute Code"/>
+        <column xsi:type="varchar" name="address_attribute_code" length="255" nullable="true" comment="Address Attribute Code"/>
+        <column xsi:type="varchar" name="operator" length="10" nullable="true" comment="Operator"/>
+        <column xsi:type="text" name="value" nullable="true" comment="Value"/>
+        <column xsi:type="varchar" name="custom_attribute" length="255" nullable="true" comment="Custom Attribute"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="PAYMENT_CONDITION_RULE_ID_PAYMENT_RULE_ID" table="payment_condition" column="rule_id" referenceTable="payment_rule" referenceColumn="id" onDelete="CASCADE"/>
+        <index referenceId="PAYMENT_CONDITION_RULE_ID" indexType="btree">
+            <column name="rule_id"/>
+        </index>
+    </table>
+</schema>

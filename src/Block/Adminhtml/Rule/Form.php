@@ -1,84 +1,49 @@
-<?php /** @noinspection PhpDeprecationInspection */
+<?php
 
 declare(strict_types=1);
 
-namespace Infrangible\PaymentRules\Block\Adminhtml\Rule;
-
-use FeWeDev\Base\Arrays;
-use Infrangible\PaymentRules\Helper\Adminhtml;
-use Magento\Backend\Block\Template\Context;
-use Magento\Framework\Data\FormFactory;
-use Magento\Framework\Exception\LocalizedException;
-use Magento\Framework\Registry;
-
 /**
  * @author      Andreas Knollmann
- * @copyright   2014-2024 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
+namespace Infrangible\PaymentRules\Block\Adminhtml\Rule;
+
+use Infrangible\PaymentRules\Model\Config\Source\Type;
+
+/**
+ * Form of a rule.
  */
 class Form extends \Infrangible\BackendWidget\Block\Form
 {
-    /** @var Adminhtml */
-    protected $paymentRulesAdminhtmlHelper;
-
-    public function __construct(
-        Context $context,
-        Registry $registry,
-        FormFactory $formFactory,
-        Arrays $arrays,
-        \Infrangible\Core\Helper\Registry $registryHelper,
-        \Infrangible\BackendWidget\Helper\Form $formHelper,
-        Adminhtml $paymentRulesAdminhtmlHelper,
-        array $data = []
-    ) {
-        parent::__construct(
-            $context,
-            $registry,
-            $formFactory,
-            $arrays,
-            $registryHelper,
-            $formHelper,
-            $data
-        );
-
-        $this->paymentRulesAdminhtmlHelper = $paymentRulesAdminhtmlHelper;
-    }
-
     /**
-     * @throws LocalizedException
+     * Adds the fields.
+     *
+     * @param \Magento\Framework\Data\Form $form
+     *
+     * @return void
      */
     protected function prepareFields(\Magento\Framework\Data\Form $form): void
     {
-        $fieldSet = $form->addFieldset(
-            'General',
-            [
-                'legend' => __('General')
-            ]
-        );
+        $fieldSet = $form->addFieldset('general', ['legend' => __('General')]);
 
-        $this->addWebsiteSelectField(
-            $fieldSet,
-            'website_id'
-        );
-        $this->addPaymentActiveMethodsField(
-            $fieldSet,
-            'payment_method_code',
-            null,
-            false,
-            false,
-            false,
-            true
-        );
-        $this->paymentRulesAdminhtmlHelper->addTypeField(
+        $this->addWebsiteSelectField($fieldSet, 'website_id');
+        $this->addPaymentActiveMethodsField($fieldSet, 'payment_method_code', null, true, false, false, true);
+        $this->addOptionsClassField(
             $fieldSet,
             'type',
-            __('Type')->render(),
-            $this->getObject()
+            (string)__('Type'),
+            Type::class,
+            Type::TYPE_RESTRICTION,
+            true
         );
-        $this->addYesNoField(
-            $fieldSet,
-            'active',
-            __('Active')->render()
+        $this->addYesNoField($fieldSet, 'active', (string)__('Active'));
+
+        $form->getElement('type')?->setData(
+            'note',
+            __('Restrictions hide the payment method if all conditions apply.') . ' ' .
+            __('Permissions show it, and without any restriction only then.')
         );
     }
 }

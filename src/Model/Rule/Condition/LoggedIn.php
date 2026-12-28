@@ -2,28 +2,30 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\PaymentRules\Model\Rule\Condition;
 
-use Magento\Customer\Model\Session;
 use Magento\Framework\DataObject;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2024 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Checks if the cart belongs to a customer account.
  */
 class LoggedIn extends Custom
 {
-    /** @var Session */
-    protected $customerSession;
-
-    public function __construct(Session $customerSession)
-    {
-        $this->customerSession = $customerSession;
-    }
-
+    /**
+     * Checks the customer.
+     *
+     * @param DataObject $customer
+     *
+     * @return bool
+     */
     public function validateCustomer(DataObject $customer): bool
     {
-        return $this->customerSession->isLoggedIn();
+        return $customer->getData('is_logged_in') === true;
     }
 }

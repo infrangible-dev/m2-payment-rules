@@ -2,29 +2,39 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\PaymentRules\Controller\Adminhtml\Condition;
 
 use Infrangible\PaymentRules\Traits\Condition;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2024 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Deletes a condition.
  */
 class Delete extends \Infrangible\BackendWidget\Controller\Backend\Object\Delete
 {
     use Condition;
 
-    protected function getObjectNotFoundMessage(): string
-    {
-        return __('Unable to find the condition with id: %s!')->render();
-    }
-
+    /**
+     * Returns the message after deleting.
+     *
+     * @return string
+     */
     protected function getObjectDeletedMessage(): string
     {
-        return __('The condition has been deleted.')->render();
+        return (string)__('The condition has been deleted.');
     }
 
+    /**
+     * Keeps the rule in the address.
+     *
+     * @return array
+     * @phpstan-return array<string, mixed>
+     */
     protected function getIndexUrlParams(): array
     {
         return ['id' => $this->getRequest()->getParam('rule_id')];
