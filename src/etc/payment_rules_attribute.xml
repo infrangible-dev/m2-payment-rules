@@ -10,4 +10,12 @@
         <label>Logged In</label>
         <model>Infrangible\PaymentRules\Model\Rule\Condition\LoggedIn</model>
     </custom_field>
+    <custom_field name="open_amount">
+        <label>Open Amount Including the Cart</label>
+        <model>Infrangible\PaymentRules\Model\Rule\Condition\OpenAmount</model>
+    </custom_field>
+    <custom_field name="completed_orders">
+        <label>Number of Completed Orders</label>
+        <model>Infrangible\PaymentRules\Model\Rule\Condition\CompletedOrders</model>
+    </custom_field>
 </config>

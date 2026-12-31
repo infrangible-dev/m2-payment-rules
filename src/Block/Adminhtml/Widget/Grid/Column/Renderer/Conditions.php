@@ -91,17 +91,20 @@ class Conditions extends AbstractRenderer
             $label = $this->paymentRulesHelper->getCustomFieldData()[$attributeCode]['label'] ?? $attributeCode;
 
             // phpcs:ignore Magento2.Translation.ConstantUsage -- the labels are defined in payment_rules_attribute.xml
-            return (string)__($label);
+            $attributeText = (string)__($label);
+        } else {
+            $isAddress = $condition->getAttributeField() === Condition::FIELD_ADDRESS_ATTRIBUTE;
+
+            $attributeText = $this->getAttributeText($isAddress ? 'customer_address' : 'customer', $attributeCode);
         }
 
-        $entityTypeCode = $condition->getAttributeField() === Condition::FIELD_ADDRESS_ATTRIBUTE ?
-            'customer_address' : 'customer';
-
-        return sprintf(
-            '%s %s %s',
-            $this->getAttributeText($entityTypeCode, $attributeCode),
-            $this->variables->stringValueOrDefault($condition->getData('operator')),
-            $this->variables->stringValueOrDefault($condition->getData('value'))
+        return trim(
+            sprintf(
+                '%s %s %s',
+                $attributeText,
+                $this->variables->stringValueOrDefault($condition->getData('operator')),
+                $this->variables->stringValueOrDefault($condition->getData('value'))
+            )
         );
     }
 

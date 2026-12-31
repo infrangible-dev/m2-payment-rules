@@ -12,6 +12,7 @@
             <module name="Magento_Customer"/>
             <module name="Magento_Payment"/>
             <module name="Magento_Quote"/>
+            <module name="Magento_Sales"/>
             <module name="Infrangible_BackendWidget"/>
             <module name="Infrangible_Core"/>
             <module name="Infrangible_Foundation"/>

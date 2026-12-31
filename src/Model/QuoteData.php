@@ -47,6 +47,9 @@ class QuoteData
 
         $data['group_id'] = $quote->getCustomerGroupId();
         $data['is_logged_in'] = $isLoggedIn;
+        $data['customer_id'] = $isLoggedIn ? $this->variables->intValue($quote->getData('customer_id')) : null;
+        $data['base_grand_total'] = $quote->getData('base_grand_total');
+        $data['base_currency_code'] = $quote->getData('base_currency_code');
 
         return new DataObject($data);
     }

@@ -21,7 +21,10 @@ use Infrangible\PaymentRules\Model\ResourceModel\Rule\CollectionFactory;
 use Infrangible\PaymentRules\Model\Rule;
 use Infrangible\PaymentRules\Model\Rule\Condition as RuleCondition;
 use Infrangible\PaymentRules\Model\Rule\ConditionFactory;
+use Infrangible\PaymentRules\Model\Rule\Condition\CompletedOrders;
+use Infrangible\PaymentRules\Model\Rule\Condition\Custom as CustomCondition;
 use Infrangible\PaymentRules\Model\Rule\Condition\LoggedIn;
+use Infrangible\PaymentRules\Model\Rule\Condition\Value;
 use Magento\Framework\DataObject;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Quote\Model\Quote;
@@ -74,6 +77,8 @@ class DataTest extends TestCase
         $bonn = ['address_attribute_code' => 'city', 'value' => 'Bonn'];
         $other = ['address_attribute_code' => 'city', 'value' => 'Ulm'];
         $loggedIn = ['custom_attribute' => 'loggedin'];
+        $twoOrders = ['custom_attribute' => 'orders', 'value' => '2'];
+        $threeOrders = ['custom_attribute' => 'orders', 'value' => '3'];
 
         return [
             'no rules'                      => [[], true],
@@ -85,6 +90,8 @@ class DataTest extends TestCase
             'one of several permissions'    => [[[2, [$other]], [2, [$eva]]], true],
             'permission after restriction'  => [[[1, [$eva]], [2, [$bonn]]], true],
             'custom condition'              => [[[1, [$loggedIn]]], false],
+            'custom value'                  => [[[1, [$twoOrders]]], false],
+            'custom value that is not met'  => [[[1, [$threeOrders]]], true],
             'unknown custom condition'      => [[[1, [['custom_attribute' => 'removed']]]], true],
             'restriction without condition' => [[[1, []]], true],
             'permission without condition'  => [[[2, []]], false]
@@ -102,7 +109,15 @@ class DataTest extends TestCase
     private function createHelper(array $rules): Data
     {
         $config = $this->createStub(Custom::class);
-        $config->method('get')->willReturn(['loggedin' => ['label' => 'Logged In', 'model' => LoggedIn::class]]);
+        $config->method('get')->willReturn(
+            [
+                'loggedin' => ['label' => 'Logged In', 'model' => LoggedIn::class],
+                'orders'   => ['label' => 'Orders', 'model' => CompletedOrders::class]
+            ]
+        );
+
+        $completedOrders = $this->createStub(CompletedOrders::class);
+        $completedOrders->method('getValue')->willReturn(2);
 
         $collection = $this->createStub(Collection::class);
         $collection->method('getItems')->willReturn(
@@ -116,7 +131,10 @@ class DataTest extends TestCase
         $conditionFactory->method('create')->willReturnCallback(fn(): RuleCondition => $this->createRuleCondition());
 
         $objectManager = $this->createStub(ObjectManagerInterface::class);
-        $objectManager->method('create')->willReturn(new LoggedIn());
+        $objectManager->method('create')->willReturnCallback(
+            static fn(string $model): CustomCondition|Value =>
+                $model === LoggedIn::class ? new LoggedIn() : $completedOrders
+        );
 
         $quoteData = $this->createStub(QuoteData::class);
         $quoteData->method('getCustomerData')->willReturn(new DataObject(['firstname' => 'Eva']));

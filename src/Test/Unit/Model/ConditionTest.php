@@ -11,7 +11,12 @@ declare(strict_types=1);
 namespace Infrangible\PaymentRules\Test\Unit\Model;
 
 use Infrangible\PaymentRules\Model\Condition;
+use Infrangible\PaymentRules\Model\Config\Custom;
+use Infrangible\PaymentRules\Model\ResourceModel\Condition as ConditionResource;
+use Magento\Framework\Event\ManagerInterface;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Model\Context;
+use Magento\Framework\Registry;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -105,6 +110,52 @@ class ConditionTest extends TestCase
             ],
             'no operator'    => [['attribute_code' => 'group_id', 'operator' => '', 'value' => '1']]
         ];
+    }
+
+    /**
+     * Only custom attributes with a value keep the operator and the value, and they need an operator.
+     *
+     * @return void
+     * @throws LocalizedException
+     */
+    public function testCustomAttributeWithValue(): void
+    {
+        $data = ['custom_attribute' => 'orders', 'operator' => '>=', 'value' => '3'];
+
+        $this->assertSame('3', $this->createCustomCondition($data, true)->beforeSave()->getData('value'));
+        $this->assertNull($this->createCustomCondition($data, false)->beforeSave()->getData('value'));
+
+        $this->expectException(LocalizedException::class);
+
+        $this->createCustomCondition(['custom_attribute' => 'orders'], true)->validateBeforeSave();
+    }
+
+    /**
+     * Creates a condition with a custom attribute.
+     *
+     * @param array $data
+     * @param bool $isUsingValue
+     *
+     * @phpstan-param array<string, string> $data
+     *
+     * @return Condition
+     */
+    private function createCustomCondition(array $data, bool $isUsingValue): Condition
+    {
+        $customConfig = $this->createStub(Custom::class);
+        $customConfig->method('isUsingValue')->willReturn($isUsingValue);
+
+        $context = $this->createStub(Context::class);
+        $context->method('getEventDispatcher')->willReturn($this->createStub(ManagerInterface::class));
+
+        return new Condition(
+            $context,
+            $this->createStub(Registry::class),
+            $customConfig,
+            $this->createStub(ConditionResource::class),
+            null,
+            $data
+        );
     }
 
     /**
