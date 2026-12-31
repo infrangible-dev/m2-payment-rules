@@ -13,8 +13,8 @@ namespace Infrangible\PaymentRules\Model;
 use FeWeDev\Base\Variables;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Select;
+use Magento\Framework\DB\Sql\Expression;
 use Magento\Sales\Model\Order;
-use Zend_Db_Expr;
 
 /**
  * Reads the previous orders of customers. The results are kept, because every payment method asks for them.
@@ -105,7 +105,7 @@ class CustomerOrders
 
         $select->from(
             $this->resourceConnection->getTableName('sales_order', self::CONNECTION_NAME),
-            ['value' => new Zend_Db_Expr($expression)]
+            ['value' => new Expression($expression)]
         );
         $select->where('customer_id = ?', $customerId);
 
