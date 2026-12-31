@@ -1,4 +1,4 @@
-<?php
+<?php /** @noinspection PhpDeprecationInspection The constructor of Magento's models needs the registry. */
 
 declare(strict_types=1);
 
@@ -139,6 +139,7 @@ class ConditionTest extends TestCase
      * @phpstan-param array<string, string> $data
      *
      * @return Condition
+     * @throws LocalizedException
      */
     private function createCustomCondition(array $data, bool $isUsingValue): Condition
     {

@@ -61,7 +61,7 @@ class CustomerOrders
             $select->where('base_currency_code = ?', $baseCurrencyCode);
             $select->where('state NOT IN (?)', [Order::STATE_CANCELED, Order::STATE_CLOSED]);
 
-            $openAmount = $this->fetchOne($select);
+            $openAmount = $this->resourceConnection->getConnection(self::CONNECTION_NAME)->fetchOne($select);
 
             $this->openAmounts[$key] = is_numeric($openAmount) ? (float)$openAmount : 0.0;
         }
@@ -83,7 +83,9 @@ class CustomerOrders
 
             $select->where('state = ?', Order::STATE_COMPLETE);
 
-            $this->completedCounts[$customerId] = $this->variables->intValue($this->fetchOne($select));
+            $this->completedCounts[$customerId] = $this->variables->intValue(
+                $this->resourceConnection->getConnection(self::CONNECTION_NAME)->fetchOne($select)
+            );
         }
 
         return $this->completedCounts[$customerId];
@@ -108,17 +110,5 @@ class CustomerOrders
         $select->where('customer_id = ?', $customerId);
 
         return $select;
-    }
-
-    /**
-     * Returns the value of a query.
-     *
-     * @param Select $select
-     *
-     * @return mixed
-     */
-    private function fetchOne(Select $select): mixed
-    {
-        return $this->resourceConnection->getConnection(self::CONNECTION_NAME)->fetchOne($select);
     }
 }
