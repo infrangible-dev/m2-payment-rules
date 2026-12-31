@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.0
+
+### Added
+
+- Condition "Open Amount Including the Cart": the unpaid orders of the customer and the cart, for example to offer
+  invoices only up to a limit.
+- Condition "Number of Completed Orders", for example to offer invoices only to customers who already ordered.
+- Conditions of other modules can use the operator and the value of the rule (`Model\Rule\Condition\Value`).
+- Requires `magento/module-sales`.
+
 ## 2.0.0
 
 ### Breaking changes

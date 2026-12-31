@@ -18,6 +18,7 @@ use Infrangible\PaymentRules\Model\QuoteData;
 use Infrangible\PaymentRules\Model\ResourceModel\Rule\CollectionFactory;
 use Infrangible\PaymentRules\Model\Rule;
 use Infrangible\PaymentRules\Model\Rule\Condition\Custom as CustomCondition;
+use Infrangible\PaymentRules\Model\Rule\Condition\Value;
 use Infrangible\PaymentRules\Model\Rule\ConditionFactory;
 use Magento\Framework\DataObject;
 use Magento\Framework\ObjectManagerInterface;
@@ -189,40 +190,65 @@ class Data
 
         if ($condition->getAttributeField() === Condition::FIELD_CUSTOM_ATTRIBUTE) {
             return $this->isMatchingCustomCondition(
-                $attributeCode,
+                $condition,
                 $this->quoteData->getCombinedData($customerData, $addressData)
             );
         }
 
-        $ruleCondition = $this->ruleConditionFactory->create();
-        $ruleCondition->setData('attribute', $attributeCode);
-        $ruleCondition->setData('operator', $condition->getData('operator'));
-        $ruleCondition->setData('value', $condition->getData('value'));
-
-        return $attributeCode !== '' && $ruleCondition->validateCustomer(
+        return $attributeCode !== '' && $this->isMatchingValue(
+            $condition,
+            $attributeCode,
             $condition->getAttributeField() === Condition::FIELD_ADDRESS_ATTRIBUTE ? $addressData : $customerData
         );
     }
 
     /**
-     * Checks if a custom condition applies. Conditions of removed modules never apply.
+     * Compares a value of the data with the operator and the value of a condition.
      *
+     * @param Condition $condition
      * @param string $name
      * @param DataObject $data
      *
      * @return bool
      */
-    private function isMatchingCustomCondition(string $name, DataObject $data): bool
+    private function isMatchingValue(Condition $condition, string $name, DataObject $data): bool
     {
-        $model = $this->getCustomFieldData()[$name]['model'] ?? null;
-        $condition = $model === null ? null : $this->objectManager->create($model);
+        $ruleCondition = $this->ruleConditionFactory->create();
+        $ruleCondition->setData('attribute', $name);
+        $ruleCondition->setData('operator', $condition->getData('operator'));
+        $ruleCondition->setData('value', $condition->getData('value'));
 
-        if (! $condition instanceof CustomCondition) {
+        return $ruleCondition->validateCustomer($data);
+    }
+
+    /**
+     * Checks if a custom condition applies. Conditions of removed modules never apply.
+     *
+     * @param Condition $condition
+     * @param DataObject $data
+     *
+     * @return bool
+     */
+    private function isMatchingCustomCondition(Condition $condition, DataObject $data): bool
+    {
+        $name = $condition->getCheckedAttributeCode();
+        $model = $this->getCustomFieldData()[$name]['model'] ?? null;
+        $customCondition = $model === null ? null : $this->objectManager->create($model);
+
+        if ($customCondition instanceof Value) {
+            return $this->isMatchingValue(
+                $condition,
+                'value',
+                new DataObject(['value' => $customCondition->getValue($data)])
+            );
+        }
+
+        if (! $customCondition instanceof CustomCondition) {
             $this->logging->error(sprintf('Unknown custom condition of a payment rule: %s', $name));
 
             return false;
         }
 
-        return $condition->validateCustomer($data);
+        return $customCondition->validateCustomer($data);
     }
 }

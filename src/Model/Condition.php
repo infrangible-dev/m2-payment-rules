@@ -10,8 +10,13 @@ declare(strict_types=1);
 
 namespace Infrangible\PaymentRules\Model;
 
+use Infrangible\PaymentRules\Model\Config\Custom;
+use Magento\Framework\Data\Collection\AbstractDb;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Model\AbstractModel;
+use Magento\Framework\Model\Context;
+use Magento\Framework\Model\ResourceModel\AbstractResource;
+use Magento\Framework\Registry;
 
 /**
  * Condition of a rule. It checks a customer attribute, an address attribute or a custom attribute.
@@ -33,6 +38,27 @@ class Condition extends AbstractModel
         self::FIELD_CUSTOMER_ATTRIBUTE,
         self::FIELD_ADDRESS_ATTRIBUTE
     ];
+
+    /**
+     * @param Context $context
+     * @param Registry $registry
+     * @param Custom $customConfig
+     * @param AbstractResource|null $resource
+     * @param AbstractDb|null $resourceCollection
+     * @param array $data
+     *
+     * @phpstan-param array<string, mixed> $data
+     */
+    public function __construct(
+        Context $context,
+        Registry $registry,
+        protected Custom $customConfig,
+        ?AbstractResource $resource = null,
+        ?AbstractDb $resourceCollection = null,
+        array $data = []
+    ) {
+        parent::__construct($context, $registry, $resource, $resourceCollection, $data);
+    }
 
     /**
      * Sets the resource model.
@@ -74,7 +100,7 @@ class Condition extends AbstractModel
     }
 
     /**
-     * Checks that the condition has one attribute, and an operator unless it is a custom one.
+     * Checks that the condition has one attribute, and an operator if it compares a value.
      *
      * @return self
      * @throws LocalizedException
@@ -92,7 +118,7 @@ class Condition extends AbstractModel
             );
         }
 
-        if ($this->getAttributeField() !== self::FIELD_CUSTOM_ATTRIBUTE && $this->getStringValue('operator') === '') {
+        if ($this->isUsingValue() && $this->getStringValue('operator') === '') {
             throw new LocalizedException(__('Please select an operator.'));
         }
 
@@ -100,7 +126,7 @@ class Condition extends AbstractModel
     }
 
     /**
-     * Removes the operator and the value of custom attributes, which do not use them.
+     * Removes the operator and the value of custom attributes that do not use them.
      *
      * @return self
      */
@@ -112,12 +138,23 @@ class Condition extends AbstractModel
             }
         }
 
-        if ($this->getAttributeField() === self::FIELD_CUSTOM_ATTRIBUTE) {
+        if (! $this->isUsingValue()) {
             $this->setData('operator');
             $this->setData('value');
         }
 
         return parent::beforeSave();
+    }
+
+    /**
+     * Tells whether the attribute is compared with a value. Only some custom attributes are not.
+     *
+     * @return bool
+     */
+    private function isUsingValue(): bool
+    {
+        return $this->getAttributeField() !== self::FIELD_CUSTOM_ATTRIBUTE ||
+            $this->customConfig->isUsingValue($this->getCheckedAttributeCode());
     }
 
     /**

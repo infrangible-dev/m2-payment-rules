@@ -42,7 +42,7 @@ class Form extends \Infrangible\BackendWidget\Block\Form
 
         $form->getElement('custom_attribute')?->setData(
             'note',
-            __('Select only one of the three attributes. Custom attributes do not use an operator and a value.')
+            __('Select only one of the three attributes.')
         );
         $form->getElement('value')?->setData('note', __('Separate several values with commas.'));
     }
