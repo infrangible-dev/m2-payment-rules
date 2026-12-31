@@ -198,7 +198,7 @@ class DataTest extends TestCase
             ->onlyMethods(['validateAttribute'])
             ->getMock();
         $condition->method('validateAttribute')->willReturnCallback(
-            static fn(mixed $value): bool => $value === $condition->getData('value')
+            static fn(mixed $value): bool => is_scalar($value) && (string)$value === $condition->getData('value')
         );
 
         return $condition;
