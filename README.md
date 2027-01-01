@@ -60,6 +60,11 @@ Conditions that are compared with the operator and the value of the rule extend
 
 `Infrangible\PaymentRules\Helper\Data::isPaymentMethodAllowed()` checks a payment method for a cart.
 
+## Hyvä
+
+Works in shops with a Hyvä theme that use the checkout of Magento, which Hyvä provides as
+[Luma checkout](https://github.com/hyva-themes/magento2-luma-checkout). Hyvä Checkout is not supported.
+
 ## Requirements
 
 - Magento Open Source or Adobe Commerce 2.4.6 or newer
